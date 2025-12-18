@@ -5,13 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Interactive Lissajous Curve Tracer using HTML5 Canvas and JavaScript">
     <title>Lissajous Curve Tracer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #030712;
-            --panel: rgba(17, 24, 39, 0.8);
-            --accent: #6366f1;
-            --text: #f9fafb;
-            --glass-border: rgba(255, 255, 255, 0.1);
+            --bg: #0f172a;
+            --panel: rgba(30, 41, 59, 0.7);
+            --accent: #818cf8;
+            --accent-glow: rgba(129, 140, 248, 0.4);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --input-bg: rgba(15, 23, 42, 0.6);
         }
 
         * {
@@ -22,8 +28,11 @@
 
         body {
             background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.15) 0%, transparent 40%);
             color: var(--text);
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-family: 'Outfit', sans-serif;
             height: 100vh;
             width: 100vw;
             overflow: hidden;
@@ -36,92 +45,198 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            padding: 1rem;
         }
 
         canvas {
             max-width: 100%;
             max-height: 100%;
+            filter: drop-shadow(0 0 20px rgba(129, 140, 248, 0.2));
         }
 
         /* Controls Panel */
         .controls {
-            width: 320px;
+            width: 340px;
             height: 100%;
             background: var(--panel);
-            backdrop-filter: blur(12px);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border-left: 1px solid var(--glass-border);
-            padding: 2rem;
+            padding: 2.5rem 2rem;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
+            gap: 1.75rem;
             overflow-y: auto;
             z-index: 10;
+            box-shadow: -10px 0 40px rgba(0,0,0,0.2);
         }
 
         .header h1 {
-            font-size: 1.25rem;
+            font-size: 1.75rem;
             font-weight: 700;
-            letter-spacing: -0.025em;
+            letter-spacing: -0.03em;
             margin-bottom: 0.5rem;
-            background: linear-gradient(to right, #818cf8, #c084fc);
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(129, 140, 248, 0.3));
         }
 
         .header p {
-            font-size: 0.8rem;
-            opacity: 0.6;
-            line-height: 1.4;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            font-weight: 300;
         }
 
         .control-group {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
+            gap: 0.75rem;
         }
 
         .control-label {
             display: flex;
             justify-content: space-between;
-            font-size: 0.85rem;
+            align-items: center;
+            font-size: 0.9rem;
             font-weight: 500;
+            color: var(--text);
         }
 
-        .value-display {
+        .value-input {
+            background: var(--input-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
             color: var(--accent);
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            width: 80px;
+            padding: 4px 8px;
+            padding-right: 24px;
+            text-align: right;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            -moz-appearance: textfield;
+        }
+        
+        .value-input::-webkit-inner-spin-button, 
+        .value-input::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        
+        .value-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-glow);
         }
 
-        input[type="range"] {
-            width: 100%;
-            accent-color: var(--accent);
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .spinners {
+            position: absolute;
+            right: 4px;
+            top: 4px;
+            bottom: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .spin-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--text-muted);
+            width: 16px;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
+            font-size: 8px;
+            border-radius: 2px;
+            padding: 0;
+            transition: all 0.1s;
+        }
+
+        .spin-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: -6px;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: transparent;
+            border-radius: 3px;
         }
 
         .math-box {
             margin-top: auto;
-            padding: 1rem;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-            font-size: 0.8rem;
-            font-family: serif;
-            font-style: italic;
+            padding: 1.25rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-muted);
             border: 1px solid var(--glass-border);
+            line-height: 1.6;
         }
 
-        button {
-            background: var(--accent);
+        #reset-btn {
+            background: linear-gradient(135deg, var(--accent), #6366f1);
             color: white;
             border: none;
-            padding: 0.75rem;
-            border-radius: 6px;
+            padding: 1rem;
+            border-radius: 12px;
             font-weight: 600;
+            font-size: 1rem;
             cursor: pointer;
-            transition: opacity 0.2s;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            font-family: 'Outfit', sans-serif;
+            letter-spacing: 0.02em;
         }
 
-        button:hover {
-            opacity: 0.9;
+        #reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--accent-glow);
+        }
+
+        #reset-btn:active {
+            transform: translateY(0);
         }
 
         /* Mobile Adjustments */
@@ -132,13 +247,85 @@
                 height: auto;
                 border-left: none;
                 border-top: 1px solid var(--glass-border);
-                padding: 1rem;
+                padding: 1.5rem;
             }
             .math-box { display: none; }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-content {
+            background: var(--panel);
+            border: 1px solid var(--glass-border);
+            padding: 2.5rem;
+            border-radius: 16px;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content h2 {
+            color: #fbbf24;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .modal-content p {
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        #warning-ack {
+            width: 100%;
+            background: linear-gradient(135deg, #fbbf24, #d97706);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(251, 191, 36, 0.3);
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            border: none;
+            padding: 1rem;
+            cursor: pointer;
+        }
+
+        #warning-ack:hover {
+            box-shadow: 0 8px 25px rgba(251, 191, 36, 0.5);
+            transform: translateY(-2px);
         }
     </style>
 </head>
 <body>
+
+    <div id="warning-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>⚠️ Epilepsy Warning</h2>
+            <p>This application contains flashing lights and rapidly changing colors, especially at extreme values.</p>
+            <p>Viewer discretion is advised.</p>
+            <button id="warning-ack">I Understand</button>
+        </div>
+    </div>
 
     <div id="canvas-container">
         <canvas id="lissajous-canvas"></canvas>
@@ -153,31 +340,55 @@
         <div class="control-group">
             <div class="control-label">
                 <span>Frequency X (a)</span>
-                <span class="value-display" id="val-a">3</span>
+                <div class="input-wrapper">
+                    <input type="number" class="value-input" id="num-a" value="3" step="0.01">
+                    <div class="spinners">
+                        <button class="spin-btn up">▲</button>
+                        <button class="spin-btn down">▼</button>
+                    </div>
+                </div>
             </div>
-            <input type="range" id="freq-a" min="1" max="20" step="0.01" value="3">
+            <input type="range" id="freq-a" min="0" max="100" step="0.01" value="3">
         </div>
 
         <div class="control-group">
             <div class="control-label">
                 <span>Frequency Y (b)</span>
-                <span class="value-display" id="val-b">2</span>
+                <div class="input-wrapper">
+                    <input type="number" class="value-input" id="num-b" value="2" step="0.01">
+                    <div class="spinners">
+                        <button class="spin-btn up">▲</button>
+                        <button class="spin-btn down">▼</button>
+                    </div>
+                </div>
             </div>
-            <input type="range" id="freq-b" min="1" max="20" step="0.01" value="2">
+            <input type="range" id="freq-b" min="0" max="100" step="0.01" value="2">
         </div>
 
         <div class="control-group">
             <div class="control-label">
                 <span>Phase Shift (&delta;)</span>
-                <span class="value-display" id="val-d">1.57</span>
+                <div class="input-wrapper">
+                    <input type="number" class="value-input" id="num-d" value="1.57" step="0.01">
+                    <div class="spinners">
+                        <button class="spin-btn up">▲</button>
+                        <button class="spin-btn down">▼</button>
+                    </div>
+                </div>
             </div>
-            <input type="range" id="phase-d" min="0" max="6.28" step="0.01" value="1.57">
+            <input type="range" id="phase-d" min="0" max="12.56" step="0.01" value="1.57">
         </div>
 
         <div class="control-group">
             <div class="control-label">
                 <span>Trail Persistence</span>
-                <span class="value-display" id="val-p">0.05</span>
+                <div class="input-wrapper">
+                    <input type="number" class="value-input" id="num-p" value="0.05" step="0.01" min="0.01" max="1">
+                    <div class="spinners">
+                        <button class="spin-btn up">▲</button>
+                        <button class="spin-btn down">▼</button>
+                    </div>
+                </div>
             </div>
             <input type="range" id="persistence" min="0.01" max="1" step="0.01" value="0.05">
         </div>
@@ -185,9 +396,29 @@
         <div class="control-group">
             <div class="control-label">
                 <span>Speed</span>
-                <span class="value-display" id="val-s">1.0</span>
+                <div class="input-wrapper">
+                    <input type="number" class="value-input" id="num-s" value="1.0" step="0.1">
+                    <div class="spinners">
+                        <button class="spin-btn up">▲</button>
+                        <button class="spin-btn down">▼</button>
+                    </div>
+                </div>
             </div>
-            <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1.0">
+            <input type="range" id="speed" min="0.1" max="50" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Color Speed</span>
+                <div class="input-wrapper">
+                    <input type="number" class="value-input" id="num-c" value="0.1" step="0.1">
+                    <div class="spinners">
+                        <button class="spin-btn up">▲</button>
+                        <button class="spin-btn down">▼</button>
+                    </div>
+                </div>
+            </div>
+            <input type="range" id="color-speed" min="0" max="10" step="0.1" value="0.1">
         </div>
 
         <button id="reset-btn">Reset View</button>
@@ -203,56 +434,54 @@
         const ctx = canvas.getContext('2d');
         const container = document.getElementById('canvas-container');
 
-        // State
+        const modal = document.getElementById('warning-modal');
+        const ackBtn = document.getElementById('warning-ack');
+
+        ackBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
         let state = {
             a: 3.0,
             b: 2.0,
             delta: 1.57,
             persistence: 0.05,
             speed: 1.0,
+            colorSpeed: 0.1,
             t: 0,
             hue: 0
         };
 
-        // Inputs
-        const inputs = {
-            a: document.getElementById('freq-a'),
-            b: document.getElementById('freq-b'),
-            d: document.getElementById('phase-d'),
-            p: document.getElementById('persistence'),
-            s: document.getElementById('speed')
-        };
-
-        const displays = {
-            a: document.getElementById('val-a'),
-            b: document.getElementById('val-b'),
-            d: document.getElementById('val-d'),
-            p: document.getElementById('val-p'),
-            s: document.getElementById('val-s')
+        const controls = {
+            a: { range: document.getElementById('freq-a'), num: document.getElementById('num-a') },
+            b: { range: document.getElementById('freq-b'), num: document.getElementById('num-b') },
+            delta: { range: document.getElementById('phase-d'), num: document.getElementById('num-d') },
+            persistence: { range: document.getElementById('persistence'), num: document.getElementById('num-p') },
+            speed: { range: document.getElementById('speed'), num: document.getElementById('num-s') },
+            colorSpeed: { range: document.getElementById('color-speed'), num: document.getElementById('num-c') }
         };
 
         function resize() {
-            const size = Math.min(container.clientWidth, container.clientHeight) * 0.9;
+            const size = Math.min(container.clientWidth, container.clientHeight) * 0.96;
             canvas.width = size;
             canvas.height = size;
         }
 
-        function updateInputs() {
-            state.a = parseFloat(inputs.a.value);
-            state.b = parseFloat(inputs.b.value);
-            state.delta = parseFloat(inputs.d.value);
-            state.persistence = parseFloat(inputs.p.value);
-            state.speed = parseFloat(inputs.s.value);
-
-            displays.a.innerText = state.a.toFixed(2);
-            displays.b.innerText = state.b.toFixed(2);
-            displays.d.innerText = state.delta.toFixed(2);
-            displays.p.innerText = state.persistence.toFixed(2);
-            displays.s.innerText = state.speed.toFixed(1);
+        function updateStateFromRange(key) {
+            const val = parseFloat(controls[key].range.value);
+            state[key] = val;
+            controls[key].num.value = val;
         }
 
-        Object.values(inputs).forEach(input => {
-            input.addEventListener('input', updateInputs);
+        function updateStateFromNumber(key) {
+            const val = parseFloat(controls[key].num.value);
+            state[key] = val;
+            controls[key].range.value = val;
+        }
+
+        Object.keys(controls).forEach(key => {
+            controls[key].range.addEventListener('input', () => updateStateFromRange(key));
+            controls[key].num.addEventListener('input', () => updateStateFromNumber(key));
         });
 
         document.getElementById('reset-btn').addEventListener('click', () => {
@@ -268,7 +497,7 @@
             const centerY = canvas.height / 2;
             const radius = (canvas.width / 2) * 0.8;
 
-            const segments = 10;
+            const segments = Math.max(10, Math.ceil(state.speed * 2));
             const dt = (0.02 * state.speed) / segments;
 
             ctx.lineWidth = 2;
@@ -279,7 +508,7 @@
                 const prevY = centerY + radius * Math.sin(state.b * state.t);
                 
                 state.t += dt;
-                state.hue = (state.hue + 0.1) % 360;
+                state.hue = (state.hue + state.colorSpeed) % 360;
 
                 const currX = centerX + radius * Math.sin(state.a * state.t + state.delta);
                 const currY = centerY + radius * Math.sin(state.b * state.t);
@@ -307,8 +536,28 @@
 
         window.addEventListener('resize', resize);
         resize();
-        updateInputs();
         draw();
+
+        document.querySelectorAll('.spin-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const wrapper = btn.closest('.input-wrapper');
+                const input = wrapper.querySelector('input');
+                const step = parseFloat(input.step) || 1;
+                const isUp = btn.classList.contains('up');
+                let val = parseFloat(input.value);
+                
+                if (isUp) val += step;
+                else val -= step;
+                
+                if (input.max && val > parseFloat(input.max)) val = parseFloat(input.max);
+                if (input.min && val < parseFloat(input.min)) val = parseFloat(input.min);
+
+                val = Math.round(val * 100) / 100;
+
+                input.value = val;
+                input.dispatchEvent(new Event('input'));
+            });
+        });
 
     </script>
 </body>
