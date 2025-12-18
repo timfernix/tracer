@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive Lissajous Curve Tracer using HTML5 Canvas and JavaScript">
+    <title>Lissajous Curve Tracer</title>
+    <style>
+        :root {
+            --bg: #030712;
+            --panel: rgba(17, 24, 39, 0.8);
+            --accent: #6366f1;
+            --text: #f9fafb;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+        }
+
+        #canvas-container {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* Controls Panel */
+        .controls {
+            width: 320px;
+            height: 100%;
+            background: var(--panel);
+            backdrop-filter: blur(12px);
+            border-left: 1px solid var(--glass-border);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 0.8rem;
+            opacity: 0.6;
+            line-height: 1.4;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .value-display {
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .math-box {
+            margin-top: auto;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-family: serif;
+            font-style: italic;
+            border: 1px solid var(--glass-border);
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .controls {
+                width: 100%;
+                height: auto;
+                border-left: none;
+                border-top: 1px solid var(--glass-border);
+                padding: 1rem;
+            }
+            .math-box { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container">
+        <canvas id="lissajous-canvas"></canvas>
+    </div>
+
+    <aside class="controls">
+        <div class="header">
+            <h1>Lissajous Tracer</h1>
+            <p>Harmonic motion visualizer exploring parametric relationships.</p>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Frequency X (a)</span>
+                <span class="value-display" id="val-a">3</span>
+            </div>
+            <input type="range" id="freq-a" min="1" max="20" step="0.01" value="3">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Frequency Y (b)</span>
+                <span class="value-display" id="val-b">2</span>
+            </div>
+            <input type="range" id="freq-b" min="1" max="20" step="0.01" value="2">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Phase Shift (&delta;)</span>
+                <span class="value-display" id="val-d">1.57</span>
+            </div>
+            <input type="range" id="phase-d" min="0" max="6.28" step="0.01" value="1.57">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Trail Persistence</span>
+                <span class="value-display" id="val-p">0.05</span>
+            </div>
+            <input type="range" id="persistence" min="0.01" max="1" step="0.01" value="0.05">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Speed</span>
+                <span class="value-display" id="val-s">1.0</span>
+            </div>
+            <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1.0">
+        </div>
+
+        <button id="reset-btn">Reset View</button>
+
+        <div class="math-box">
+            x(t) = A &middot; sin(a &middot; t + &delta;)<br>
+            y(t) = B &middot; sin(b &middot; t)
+        </div>
+    </aside>
+
+    <script>
+        const canvas = document.getElementById('lissajous-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        // State
+        let state = {
+            a: 3.0,
+            b: 2.0,
+            delta: 1.57,
+            persistence: 0.05,
+            speed: 1.0,
+            t: 0,
+            hue: 0
+        };
+
+        // Inputs
+        const inputs = {
+            a: document.getElementById('freq-a'),
+            b: document.getElementById('freq-b'),
+            d: document.getElementById('phase-d'),
+            p: document.getElementById('persistence'),
+            s: document.getElementById('speed')
+        };
+
+        const displays = {
+            a: document.getElementById('val-a'),
+            b: document.getElementById('val-b'),
+            d: document.getElementById('val-d'),
+            p: document.getElementById('val-p'),
+            s: document.getElementById('val-s')
+        };
+
+        function resize() {
+            const size = Math.min(container.clientWidth, container.clientHeight) * 0.9;
+            canvas.width = size;
+            canvas.height = size;
+        }
+
+        function updateInputs() {
+            state.a = parseFloat(inputs.a.value);
+            state.b = parseFloat(inputs.b.value);
+            state.delta = parseFloat(inputs.d.value);
+            state.persistence = parseFloat(inputs.p.value);
+            state.speed = parseFloat(inputs.s.value);
+
+            displays.a.innerText = state.a.toFixed(2);
+            displays.b.innerText = state.b.toFixed(2);
+            displays.d.innerText = state.delta.toFixed(2);
+            displays.p.innerText = state.persistence.toFixed(2);
+            displays.s.innerText = state.speed.toFixed(1);
+        }
+
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('input', updateInputs);
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            state.t = 0;
+        });
+
+        function draw() {
+            ctx.fillStyle = `rgba(3, 7, 18, ${state.persistence})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = (canvas.width / 2) * 0.8;
+
+            const segments = 10;
+            const dt = (0.02 * state.speed) / segments;
+
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            
+            for (let i = 0; i < segments; i++) {
+                const prevX = centerX + radius * Math.sin(state.a * state.t + state.delta);
+                const prevY = centerY + radius * Math.sin(state.b * state.t);
+                
+                state.t += dt;
+                state.hue = (state.hue + 0.1) % 360;
+
+                const currX = centerX + radius * Math.sin(state.a * state.t + state.delta);
+                const currY = centerY + radius * Math.sin(state.b * state.t);
+
+                ctx.beginPath();
+                ctx.strokeStyle = `hsla(${state.hue}, 80%, 60%, 0.8)`;
+                ctx.moveTo(prevX, prevY);
+                ctx.lineTo(currX, currY);
+                ctx.stroke();
+            }
+
+            const headX = centerX + radius * Math.sin(state.a * state.t + state.delta);
+            const headY = centerY + radius * Math.sin(state.b * state.t);
+            
+            ctx.beginPath();
+            ctx.arc(headX, headY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = `hsla(${state.hue}, 80%, 60%, 1)`;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            requestAnimationFrame(draw);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        updateInputs();
+        draw();
+
+    </script>
+</body>
+</html>
